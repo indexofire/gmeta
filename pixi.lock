@@ -603,6 +603,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/ec/1d/23801cf008f71575f0a4800463f349afa5f04b27fe783178a45cdc4d5edf/pyphen-0.18.1-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/f3/83/f0cdf34f62087b2540314050419a814046cd013733a523365e9cc8f87871/gseek-0.10.6-py3-none-any.whl
   dev:
     channels:
     - url: https://conda.anaconda.org/conda-forge/
@@ -1221,6 +1222,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/ec/1d/23801cf008f71575f0a4800463f349afa5f04b27fe783178a45cdc4d5edf/pyphen-0.18.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/f1/d9/7fb5aa316bc299258e68c73ba3bddbc499654a07f151cba08f6153988714/pathspec-1.1.1-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/f3/83/f0cdf34f62087b2540314050419a814046cd013733a523365e9cc8f87871/gseek-0.10.6-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/f7/ec/67fbef5d497f86283db54c22eec6f6140243aae73265799baaaa19cd17fb/ghp_import-2.1.0-py3-none-any.whl
 packages:
 - conda: https://conda.anaconda.org/bioconda/linux-64/bioconductor-biobase-2.70.0-r45h01b2380_0.conda
@@ -9417,6 +9419,7 @@ packages:
   - pyyaml>=6.0
   - rich>=13
   - weasyprint>=62
+  - gseek>=0.10.6 ; extra == 'gseek'
   - pytest>=8.0 ; extra == 'dev'
   - pytest-cov>=5.0 ; extra == 'dev'
   - ruff>=0.5 ; extra == 'dev'
@@ -9809,6 +9812,24 @@ packages:
   - typing-extensions>=4 ; extra == 'optional'
   - google-re2>=1.1 ; extra == 're2'
   requires_python: '>=3.9'
+- pypi: https://files.pythonhosted.org/packages/f3/83/f0cdf34f62087b2540314050419a814046cd013733a523365e9cc8f87871/gseek-0.10.6-py3-none-any.whl
+  name: gseek
+  version: 0.10.6
+  sha256: fcb246605ddd32816b4bfe13d89732cc4a2d006af5ee30e5b2ac5af518dd4806
+  requires_dist:
+  - hypothesis>=6.100 ; extra == 'dev'
+  - mkdocs-material>=9.5 ; extra == 'dev'
+  - mkdocs-static-i18n>=1.2 ; extra == 'dev'
+  - mkdocs>=1.6 ; extra == 'dev'
+  - pre-commit>=3.7 ; extra == 'dev'
+  - pyright>=1.1 ; extra == 'dev'
+  - pytest-cov>=5.0 ; extra == 'dev'
+  - pytest>=8.0 ; extra == 'dev'
+  - ruff>=0.6 ; extra == 'dev'
+  - mkdocs-material>=9.5 ; extra == 'docs'
+  - mkdocs-static-i18n>=1.2 ; extra == 'docs'
+  - mkdocs>=1.6 ; extra == 'docs'
+  requires_python: '>=3.12'
 - pypi: https://files.pythonhosted.org/packages/f7/ec/67fbef5d497f86283db54c22eec6f6140243aae73265799baaaa19cd17fb/ghp_import-2.1.0-py3-none-any.whl
   name: ghp-import
   version: 2.1.0

@@ -76,19 +76,13 @@ def _find_sketch(work: Path) -> Path:
     return candidates[0]
 
 
-def parse_profile(path: str | Path, taxa_map: dict[str, str] | None = None) -> list[dict[str, Any]]:
-    """sylph profile TSV → species rows sorted by taxonomic abundance descending.
-
-    ``Taxonomic_abundance`` is a percentage (100 = whole community) and is
-    normalised to a 0..1 fraction; the scale is inferred from the column sum
-    so 0..1 inputs also work.
-    """
+def read_profile_rows(path: str | Path) -> list[dict[str, Any]]:
+    """sylph profile TSV → raw rows (``genome_file``, ``ani``, ``abundance``, ``coverage``)."""
     lines = [ln for ln in Path(path).read_text().splitlines() if ln.strip()]
     if len(lines) < 2:
         return []
-    mapping = taxa_map or {}
     header = lines[0].split("\t")
-    raw: list[tuple[str, float, float, float]] = []
+    rows: list[dict[str, Any]] = []
     for line in lines[1:]:
         row = dict(zip(header, line.split("\t"), strict=False))
         try:
@@ -97,26 +91,50 @@ def parse_profile(path: str | Path, taxa_map: dict[str, str] | None = None) -> l
             coverage = float(row.get("Eff_cov", 0.0))
         except ValueError:
             continue
-        raw_name = row.get("Genome_file", "")
+        rows.append(
+            {
+                "genome_file": row.get("Genome_file", ""),
+                "ani": ani,
+                "abundance": abundance,
+                "coverage": coverage,
+            }
+        )
+    return rows
+
+
+def species_from_rows(
+    rows: list[dict[str, Any]], taxa_map: dict[str, str] | None = None
+) -> list[dict[str, Any]]:
+    """Raw profile rows → species rows sorted by taxonomic abundance descending.
+
+    ``Taxonomic_abundance`` is a percentage (100 = whole community) and is
+    normalised to a 0..1 fraction; the scale is inferred from the column sum
+    so 0..1 inputs also work.
+    """
+    mapping = taxa_map or {}
+    percent_scale = sum(item["abundance"] for item in rows) > 1.5 if rows else False
+    species: list[dict[str, Any]] = []
+    for item in rows:
+        raw_name = item["genome_file"]
         stem = Path(raw_name).stem
         name = mapping.get(raw_name, mapping.get(stem, _species_from_genome_file(raw_name)))
-        raw.append((name, ani, abundance, coverage))
-
-    percent_scale = sum(item[2] for item in raw) > 1.5 if raw else False
-    species: list[dict[str, Any]] = []
-    for name, ani, abundance, coverage in raw:
-        fraction = abundance / 100.0 if percent_scale else abundance
+        abundance = item["abundance"]
         species.append(
             {
                 "name": name,
-                "ani": ani,
-                "abundance": fraction,
-                "coverage": coverage,
-                "confidence": ani_confidence(ani),
+                "ani": item["ani"],
+                "abundance": abundance / 100.0 if percent_scale else abundance,
+                "coverage": item["coverage"],
+                "confidence": ani_confidence(item["ani"]),
             }
         )
     species.sort(key=lambda s: s["abundance"], reverse=True)
     return species
+
+
+def parse_profile(path: str | Path, taxa_map: dict[str, str] | None = None) -> list[dict[str, Any]]:
+    """sylph profile TSV → species rows sorted by taxonomic abundance descending."""
+    return species_from_rows(read_profile_rows(path), taxa_map)
 
 
 def resolve_sylph_db(db_dir: str | Path | None = None) -> Path:
@@ -145,54 +163,70 @@ def profile_sylph(
     With ``work_dir`` the sketch/profile artifacts are kept there instead of a
     temporary directory (used by ``gmeta run`` so reports can cite them).
     """
-    sylph_bin = require_bin("sylph", hint=_SYLPH_HINT, resolver=which)
+    from gmeta.engine.gseek_bridge import engine
 
     inputs = [str(f) for f in files]
     if _looks_like_fasta(inputs):
         raise RuntimeError(FASTA_INPUT_ERROR)
 
     db_file = resolve_sylph_db(db_dir)
-    base = db_file.parent
-    taxa_map = _load_taxa_map(base)
+    taxa_map = _load_taxa_map(db_file.parent)
 
-    import contextlib
+    def legacy() -> list[dict[str, Any]]:
+        sylph_bin = require_bin("sylph", hint=_SYLPH_HINT, resolver=which)
 
-    tmp_ctx = (
-        contextlib.nullcontext(Path(work_dir))
-        if work_dir
-        else tempfile.TemporaryDirectory(  # noqa: SIM115
-            prefix="gmeta-sylph-"
+        import contextlib
+
+        tmp_ctx = (
+            contextlib.nullcontext(Path(work_dir))
+            if work_dir
+            else tempfile.TemporaryDirectory(  # noqa: SIM115
+                prefix="gmeta-sylph-"
+            )
         )
-    )
-    with tmp_ctx as tmp:
-        work = Path(tmp)
-        work.mkdir(parents=True, exist_ok=True)
-        # sylph v1: read sketches ignore -o (genomes only) — they go to a
-        # folder given via -d; paired reads must ride the -1/-2 flags.
-        sketch_dir = work / "sketches"
-        sketch_cmd = [sylph_bin, "sketch", "-t", str(threads)]
-        if len(inputs) == 2:
-            sketch_cmd += ["-1", inputs[0], "-2", inputs[1]]
-        else:
-            sketch_cmd += inputs
-        sketch_cmd += ["-d", str(sketch_dir)]
-        run_checked(sketch_cmd, timeout=3600, name="sylph sketch failed")
+        with tmp_ctx as tmp:
+            work = Path(tmp)
+            work.mkdir(parents=True, exist_ok=True)
+            # sylph v1: read sketches ignore -o (genomes only) — they go to a
+            # folder given via -d; paired reads must ride the -1/-2 flags.
+            sketch_dir = work / "sketches"
+            sketch_cmd = [sylph_bin, "sketch", "-t", str(threads)]
+            if len(inputs) == 2:
+                sketch_cmd += ["-1", inputs[0], "-2", inputs[1]]
+            else:
+                sketch_cmd += inputs
+            sketch_cmd += ["-d", str(sketch_dir)]
+            run_checked(sketch_cmd, timeout=3600, name="sylph sketch failed")
 
-        profile = work / "profile.tsv"
-        run_checked(
-            [
-                sylph_bin,
-                "profile",
-                "-d",
-                str(db_file),
-                str(_find_sketch(work)),
-                "-o",
-                str(profile),
-            ],
-            timeout=600,
-            name="sylph profile failed",
-        )
-        species = parse_profile(profile, taxa_map)
+            profile = work / "profile.tsv"
+            run_checked(
+                [
+                    sylph_bin,
+                    "profile",
+                    "-d",
+                    str(db_file),
+                    str(_find_sketch(work)),
+                    "-o",
+                    str(profile),
+                ],
+                timeout=600,
+                name="sylph profile failed",
+            )
+            return parse_profile(profile, taxa_map)
+
+    def new() -> list[dict[str, Any]]:
+        from gmeta.engine.gseek_bridge import sylph_profile
+
+        rows = sylph_profile(files, db_file, threads=threads, work_dir=work_dir)
+        return species_from_rows(rows, taxa_map)
+
+    def compare(old: list[dict[str, Any]], fresh: list[dict[str, Any]]) -> bool:
+        from gmeta.engine.gseek_bridge import log_sylph_shadow
+
+        log_sylph_shadow(old, fresh)
+        return True
+
+    species = engine().run(legacy, new, compare=compare)
 
     return SylphResult(
         database={"name": db_file.name, "path": str(db_file)},

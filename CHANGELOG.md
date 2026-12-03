@@ -13,6 +13,10 @@
 - `gmeta net build --auto-refs`：一条命令完成"判断缺参考 → 自动下载 → 计算覆盖度"。先统一扫描所有输入样本的缺失 taxid（多个样本只下载一次，避免并发竞态），用 NCBI Datasets CLI 下载到 refs 目录（`<taxid>_<accession>.fna` + `manifest.csv`，已存在的复用），然后照常并行计算覆盖度。无网络时可继续用手动闭环（`--missing-refs-out` → `db fetch refs`）。解析器支持 manifest 条目文件缺失时回退到 refs 目录的 `<taxid>_*.fna`。NCBI Datasets CLI 需在 PATH 中（conda-forge `ncbi-datasets-cli` 或独立二进制；不随 pixi 环境安装，避免大依赖阻塞环境求解）。
 - `gmeta net build -J/--jobs`：跨样本并行（线程池，重活在 minimap2/samtools 子进程里）；输出顺序保持输入顺序，单样本失败不中断整批。`-t/--threads` 仍是单个样本内工具线程数——建议 `-J × -t ≈ CPU 核数`。批量样本的覆盖度计算不再串行。
 - `gmeta net build --sample-id`：单输入时覆盖推导的样本号。用于产物路径里没有样本号的场景（如输出目录叫 `output2` 而 reads 是 `1_R1.fq.gz`），对齐后覆盖度即可正常计算。
+- `engine/gseek_bridge.py`：`GMETA_ENGINE=legacy|gseek|shadow` 引擎开关（默认 `legacy`，措辞与 gside 的 `GSIDE_ENGINE`、gspec 的 `GSPEC_ENGINE` 一致）。`gseek` 模式经 gseek（≥0.10.6）的后端规划并执行同一工具，`shadow` 模式两条路径都跑、物种行不一致时记录告警并返回 legacy 结果。gseek 为可选依赖（`pip install "gmeta[gseek]"`），pixi 的 default/dev 环境默认安装；`legacy` 模式绝不导入 gseek。
+- sylph 分析接入 gseek 的 sylph 后端：`profile_sylph` 改为引擎分发；`read_profile_rows` / `species_from_rows` 从 `parse_profile` 拆出，两种引擎共用同一套丰度归一化、物种名映射与 ANI 置信度。`work_dir` 下产物布局（`profile.tsv`、`sketches/`）在两种引擎下一致，`gmeta run` 报告引用的路径不变。
+- 集成测试 `tests/integration/test_sylph_engine_parity.py`：真实 sylph 下单端/双端 profile 在 legacy / gseek / shadow 三种模式下逐字段一致（`profile.tsv` 逐字节相同）；无 sylph 或无 gseek 时自动跳过。
+- 单元测试 `tests/unit/test_gseek_bridge.py`（引擎开关、记录→行映射、`work_dir` 布局、shadow 分发；无需安装 gseek）。
 
 ### Fixed
 
@@ -22,6 +26,8 @@
 ### Changed
 
 - 数据库根目录默认改为始终在代码目录之外：`$XDG_DATA_HOME/gmeta/db`（默认 `~/.local/share/gmeta/db`），仓库检出不再落到 `<repo>/data/db`；`GMETA_DB_DIR` 仍最优先（服务器建议显式设置到数据盘）。
+- `pyproject.toml` 新增可选 extra `gseek`；`pixi.toml` 新增 `gseek` feature 并纳入 default / dev 环境。
+- `analysis/coverage.py`（minimap2→BAM→`samtools depth`）与 `analysis/host.py`（bowtie2 `--un`）保持 legacy：其产物是文件而非比对记录，不在 gseek 记录模型的范围内。
 
 ### Added
 

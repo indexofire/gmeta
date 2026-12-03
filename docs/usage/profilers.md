@@ -54,6 +54,9 @@ pixi environment.
 - **Import**: profile TSV (`Genome_file`, `Adjusted_ANI`, `Taxonomic_abundance`).
 - **Execute**: `gmeta run -m sylph` runs sketch + profile; confidence bands
   follow ANI (high ≥95%, medium ≥90%).
+- **Engine**: `GMETA_ENGINE=gseek` runs the same sylph sketch + profile through
+  gseek's sylph backend; `GMETA_ENGINE=shadow` runs both and logs differences
+  (see [Layers › Profiling engine](../architecture/layers.md#profiling-engine-gmeta_engine)).
 
 ## Format sniffing
 

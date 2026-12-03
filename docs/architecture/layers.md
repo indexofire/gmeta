@@ -8,13 +8,14 @@ src/gmeta/
 ├── config.py              GMETA_* env, DB_DIR, pixi-aware which()
 ├── dbfetch.py             download-script generation (db fetch)
 ├── engine/_env.py         require_bin / run_checked / run_to_file
+├── engine/gseek_bridge.py GMETA_ENGINE switch (legacy / gseek / shadow)
 ├── analysis/
 │   ├── kraken2.py         kreport parse (tree) + kraken2/bracken exec
 │   ├── centrifuge.py      centrifuge exec → kreport path
 │   ├── kaiju.py           kaiju + kaiju2table exec
 │   ├── metaphlan.py       metaphlan exec
 │   ├── kmcp.py            kmcp search + profile exec
-│   ├── sylph.py           sylph exec (ported from gside)
+│   ├── sylph.py           sylph exec (ported from gside) or gseek's sylph backend
 │   ├── profilers.py       third-party format parsers + sniffing
 │   ├── qc.py / host.py    fastp, bowtie2 host removal
 │   └── coverage.py        minimap2+samtools 种基因组覆盖度
@@ -52,3 +53,31 @@ Two normalised shapes feed everything downstream:
 user-level pixi env → `PATH`. `engine.require_bin` turns a miss into a
 RuntimeError with the exact `pixi add` hint; every executor uses it, so the
 error wording is identical across tools.
+
+## Profiling engine (`GMETA_ENGINE`)
+
+`engine.gseek_bridge` selects who runs an analysis without changing what it
+means:
+
+| Mode | Behaviour |
+|---|---|
+| `legacy` (default) | gmeta's own subprocess recipes; gseek is never imported |
+| `gseek` | gseek plans and runs the same tool and parses its output into records |
+| `shadow` | run both, log a warning when the species rows differ, return legacy |
+
+`profile_sylph` is bridged: both engines share `species_from_rows`, so the
+metadata mapping, abundance normalisation and ANI confidence are one code
+path, and `work_dir/profile.tsv` + `work_dir/sketches/` land at the same
+paths either way. gseek is an optional dependency (`pip install
+"gmeta[gseek]"`; the pixi environments ship it).
+
+Two cost notes for `gseek`/`shadow`:
+
+- gseek hashes the reference database once per process for provenance
+  (SHA-256 of a multi-GB sylph database takes seconds to a minute; cached
+  for the rest of the process).
+- `shadow` runs the tool twice.
+
+`analysis/coverage.py` (minimap2 → sorted BAM → `samtools depth`) and
+`analysis/host.py` (bowtie2 `--un` filtered reads) stay legacy in every mode:
+they consume *files* (BAM, filtered FASTQ), not alignment records.

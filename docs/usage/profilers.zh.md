@@ -47,6 +47,9 @@
 - **导入**：profile TSV（`Genome_file`、`Adjusted_ANI`、`Taxonomic_abundance`）。
 - **执行**：`gmeta run -m sylph` 运行 sketch + profile；置信度按 ANI 分档
   （high ≥95%、medium ≥90%）。
+- **引擎**：`GMETA_ENGINE=gseek` 让同一套 sylph sketch + profile 经 gseek 的
+  sylph 后端执行；`GMETA_ENGINE=shadow` 两条路径都跑并记录差异
+  （见[分层设计 › 分析引擎](../architecture/layers.zh.md#分析引擎gmeta_engine)）。
 
 ## 格式嗅探
 

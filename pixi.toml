@@ -49,6 +49,11 @@ mkdocs = ">=1.6"
 mkdocs-material = ">=9.0"
 mkdocs-static-i18n = ">=1.2"
 
+# The gseek engine (GMETA_ENGINE=gseek|shadow); shipped in every env so the
+# bridge is usable out of the box, optional for pip users (`gmeta[gseek]`).
+[feature.gseek.pypi-dependencies]
+gseek = ">=0.10.6"
+
 [environments]
-default = { features = [], solve-group = "default" }
-dev = { features = ["dev"], solve-group = "default" }
+default = { features = ["gseek"], solve-group = "default" }
+dev = { features = ["dev", "gseek"], solve-group = "default" }
