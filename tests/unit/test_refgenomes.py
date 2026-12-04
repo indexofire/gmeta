@@ -5,7 +5,23 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import pytest
+
+import gmeta.config as gmeta_config
 from gmeta.refgenomes import ensure_references, find_assembly, parse_summary
+
+
+@pytest.fixture(autouse=True)
+def _repo_pixi_env_out_of_the_lookup(monkeypatch):
+    """Resolve tools through the test's PATH only.
+
+    ``gmeta.config.which`` searches the repo's own pixi environment before
+    PATH, and that environment ships a real ``datasets`` since
+    ``ncbi-datasets-cli`` became a dependency: the fake CLI these tests put on
+    PATH must win, and the missing-CLI case must really find nothing.
+    """
+    monkeypatch.setattr(gmeta_config, "_KNOWN_PIXI_ROOTS", ())
+
 
 FAKE_SUMMARY_JSONL = (
     '{"accession":"GCF_000005845.2","organism":'
