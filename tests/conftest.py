@@ -6,6 +6,22 @@ from pathlib import Path
 
 import pytest
 
+import gmeta.config as gmeta_config
+
+
+@pytest.fixture
+def path_only_tools(monkeypatch):
+    """Resolve external tools through GMETA_PIXI_BIN and the test's PATH only.
+
+    ``gmeta.config.which`` searches the repo's own pixi environment before
+    PATH, and that environment ships real tools (``datasets`` since
+    ncbi-datasets-cli became a dependency). A test that fakes a CLI on PATH
+    needs the fake to win, and a missing-tool case needs to find nothing —
+    opt in with ``pytest.mark.usefixtures("path_only_tools")``.
+    """
+    monkeypatch.setattr(gmeta_config, "_KNOWN_PIXI_ROOTS", ())
+
+
 KREPORT = """100.00	100000	0	R	1	root
  40.00	40000	40000	D	2759	  Eukaryota
  40.00	40000	40000	S	9606	    Homo sapiens

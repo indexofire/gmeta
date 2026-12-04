@@ -12,10 +12,14 @@ from openpyxl import load_workbook
 
 from gmeta.cli import main
 
-pytestmark = pytest.mark.skipif(
-    not (shutil.which("minimap2") and shutil.which("samtools")),
-    reason="minimap2/samtools not on PATH",
-)
+pytestmark = [
+    # The fake `datasets` on PATH must win over the repo environment's real one.
+    pytest.mark.usefixtures("path_only_tools"),
+    pytest.mark.skipif(
+        not (shutil.which("minimap2") and shutil.which("samtools")),
+        reason="minimap2/samtools not on PATH",
+    ),
+]
 
 _read = "ACGTACGTAC" * 6  # 60 bp
 REF = ">chr1\n" + _read + "A" * 60 + "\n"  # 120 bp
