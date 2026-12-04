@@ -355,9 +355,7 @@ def _run_pipeline(
 
     # record the sample id beside the artifacts: the output directory name may
     # not match the reads prefix (gmeta run -s X -O arbitrary_dir)
-    (work / "sample.json").write_text(
-        json.dumps({"sample_id": sample_id}), encoding="utf-8"
-    )
+    (work / "sample.json").write_text(json.dumps({"sample_id": sample_id}), encoding="utf-8")
     # artifacts (kreport/bracken/profile/tables) live under work/ — record them
     for name in (
         "kreport.txt",

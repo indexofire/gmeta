@@ -121,10 +121,15 @@ def test_net_build_single_read_group_fallback(kreport_file: Path, tmp_path: Path
     result = CliRunner().invoke(
         main,
         [
-            "net", "build", str(kreport_file),
-            "--reads-dir", str(reads),
-            "--top", "2",
-            "-o", str(tmp_path / "x.xlsx"),
+            "net",
+            "build",
+            str(kreport_file),
+            "--reads-dir",
+            str(reads),
+            "--top",
+            "2",
+            "-o",
+            str(tmp_path / "x.xlsx"),
         ],
     )
     assert result.exit_code == 0, result.output
@@ -141,10 +146,15 @@ def test_net_build_lists_read_group_candidates(kreport_file: Path, tmp_path: Pat
     result = CliRunner().invoke(
         main,
         [
-            "net", "build", str(kreport_file),
-            "--reads-dir", str(reads),
-            "--top", "2",
-            "-o", str(tmp_path / "x.xlsx"),
+            "net",
+            "build",
+            str(kreport_file),
+            "--reads-dir",
+            str(reads),
+            "--top",
+            "2",
+            "-o",
+            str(tmp_path / "x.xlsx"),
         ],
     )
     assert result.exit_code == 0, result.output
